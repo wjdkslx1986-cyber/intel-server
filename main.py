@@ -78,7 +78,7 @@ def quote():
             "quote" : random.choice(quotes)
             }
     
-    #고양이 사진
+    #고양이 사진213564
 @app.get("/random_cat")
 def get_random_cat():
     #외부 API로부터 데이터 받아오기
