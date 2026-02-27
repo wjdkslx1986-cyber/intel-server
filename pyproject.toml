@@ -8,8 +8,12 @@ dependencies = [
     "fastapi>=0.129.0",
     "httpx>=0.28.1",
     "joblib>=1.5.3",
+    "onnxruntime>=1.17.0",
     "pandas>=3.0.1",
+    "pillow>=12.1.1",
     "python-dotenv>=1.2.1",
+    "python-multipart>=0.0.22",
     "scikit-learn>=1.8.0",
+    "tensorflow>=2.20.0",
     "uvicorn>=0.41.0",
 ]

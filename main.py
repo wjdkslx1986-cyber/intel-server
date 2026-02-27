@@ -4,18 +4,31 @@ import os                         # 환경변수 접근을 위한 모듈
 import httpx                      # 외부 API 호출 라이브러리
 import joblib
 import pandas as pd
+from contextlib import asynccontextmanager
 from schemas import SalesInput, SalesOutput  # pydantic 모델 import
 from dotenv import load_dotenv    # .env 파일 로딩 라이브러리
 
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+
+from mobilenet.processing import preprocess_image
+from mobilenet.model import predict
 
 # ──────────────────────────────────────────────
 # 1) FastAPI 앱 인스턴스 생성
 # ──────────────────────────────────────────────
 # FastAPI() 를 호출하면 웹 애플리케이션 객체가 만들어집니다.
 # 이 app 객체에 API 경로(라우트)를 등록하고, 서버를 실행합니다
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """앱 생명주기 관리 (startup/shutdown)"""
+    # Startup: 서버 시작 시 실행
+    
+    yield
+    # Shutdown: 서버 종료 시 실행 (필요시 정리 작업)
+
+app = FastAPI(lifespan=lifespan)
 load_dotenv()         
 
 
@@ -78,7 +91,7 @@ def quote():
             "quote" : random.choice(quotes)
             }
     
-    #고양이 사진ㅇㅇㄹ
+    #고양이 사진
 @app.get("/random_cat")
 def get_random_cat():
     #외부 API로부터 데이터 받아오기
@@ -122,3 +135,29 @@ def sales_predict(data: SalesInput):
 
     # 결과 반환
     return SalesOutput(predicted_sales=round(float(prediction), 2))
+
+
+@app.post("/classify")
+async def classify_image(file: UploadFile = File(...)):
+    """
+    이미지를 받아서 분류 결과 반환
+    
+    - **file**: 분류할 이미지 파일 (jpg, png 등)
+    
+    Returns:
+        - predictions: 상위 5개 분류 결과
+    """
+    # 1. 이미지 읽기
+    image_bytes = await file.read()
+    
+    # 2. 전처리 (preprocessing.py)
+    processed_image = preprocess_image(image_bytes)
+    
+    # 3. 예측 (model.py)
+    results = predict(processed_image)
+    
+    return {
+        "success": True,
+        "predictions": results
+    }
+
